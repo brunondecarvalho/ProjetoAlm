@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brunico’s Pro | Almoxarifado Industrial</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-box">B</div>
+                <div class="logo-text">
+                    <h2>Brunico's</h2>
+                    <small>Industrial System</small>
+                </div>
+            </div>
+
+            <div class="theme-toggle-container">
+                
+            </div>
+
+            <nav class="menu">
+                <p class="menu-label">Principal</p>
+                <li onclick="showSection('dash-view')" class="nav-item active"><i>📊</i> Dashboard</li>
+                
+                <p class="menu-label">Operacional</p>
+                <li onclick="showSection('epi-view')" class="nav-item"><i>🛡️</i> EPIs (Controle CA)</li>
+                <li onclick="showSection('estoque-view')" class="nav-item"><i>📦</i> Inventário Geral</li>
+                <li onclick="showSection('mov-view')" class="nav-item"><i>🔄</i> Movimentação</li>
+                
+                <p class="menu-label">Faturamento</p>
+                <li onclick="showSection('nf-view')" class="nav-item"><i>📄</i> Notas Fiscais</li>
+            </nav>
+        </aside>
+
+        <main class="content">
+            
+            <section id="dash-view" class="section">
+                <div class="header-flex">
+                    <h1>Visão Geral</h1>
+                    <span id="live-clock" class="badge-info"></span>
+                </div>
+                
+                <div class="dash-grid">
+                    <div class="dash-panel">
+                        <div class="panel-header"><h3>Gestão de Segurança (EPI)</h3></div>
+                        <div class="mini-cards">
+                            <div class="mini-card red">
+                                <small>CAs Vencidos</small>
+                                <b id="count-epi-vencido">0</b>
+                            </div>
+                            <div class="mini-card orange">
+                                <small>Itens Totais</small>
+                                <b id="count-epi-total">0</b>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="chartEpi"></canvas></div>
+                    </div>
+
+                    <div class="dash-panel">
+                        <div class="panel-header"><h3>Logística e Ativos</h3></div>
+                        <div class="mini-cards">
+                            <div class="mini-card blue">
+                                <small>Patrimônio Estimado</small>
+                                <b id="total-financeiro">R$ 0,00</b>
+                            </div>
+                            <div class="mini-card purple">
+                                <small>Produtos no Giro</small>
+                                <b id="count-prod-total">0</b>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper"><canvas id="chartEstoque"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="epi-view" class="section" style="display:none;">
+                <div class="header-flex">
+                    <h1>EPIs e Certificados (CA)</h1>
+                    <button class="btn-main" onclick="openModal('modal-epi')">+ Adicionar EPI</button>
+                </div>
+                <div class="card-table">
+                    <table id="table-epis">
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Nº do CA</th>
+                                <th>Data Validade</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="estoque-view" class="section" style="display:none;">
+                <div class="header-flex">
+                    <h1>Inventário de Produtos</h1>
+                    <button class="btn-main" onclick="openModal('modal-prod')">+ Novo Produto</button>
+                </div>
+                <div class="card-table">
+                    <table id="table-produtos">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Categoria</th>
+                                <th>Saldo Atual</th>
+                                <th>Custo Unit.</th>
+                                <th>Subtotal</th>
+                                <th>Gestão</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="mov-view" class="section" style="display:none;">
+                <div class="header-flex">
+                    <h1>Controle de Fluxo (Entrada/Saída/Devolução)</h1>
+                </div>
+                
+                <div class="form-container">
+                    <h3>Registrar Nova Operação</h3>
+                    <div class="input-row">
+                        <select id="mov-check-tipo" onchange="toggleMovInput()">
+                            <option value="cadastrado">Item do Inventário</option>
+                            <option value="avulso">Item Avulso (Não Cadastrado)</option>
+                        </select>
+
+                        <select id="mov-prod-id" onchange="checkItemType()"></select>
+                        
+                        <input type="text" id="mov-item-avulso" placeholder="Nome do item avulso" style="display:none;">
+
+                        <select id="mov-operacao">
+                            <option value="saida">Retirada (-)</option>
+                            <option value="entrada">Entrada (+)</option>
+                        </select>
+
+                        <input type="number" id="mov-qtd" placeholder="Qtd" style="width: 80px;">
+                        
+                        <input type="text" id="mov-resp" placeholder="Nome do Responsável">
+                        
+                        <button class="btn-main" onclick="registrarMovimentacao()">Confirmar Registro</button>
+                    </div>
+                    <p id="tip-descartavel" style="font-size: 11px; color: var(--text-secondary); margin-top: 10px; display: none;">
+                        💡 <b>Nota:</b> Itens descartáveis não exigem nome do responsável.
+                    </p>
+                </div>
+
+                <div class="card-table">
+                    <table id="table-movs">
+                        <thead>
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Material</th>
+                                <th>Operação</th>
+                                <th>Qtd</th>
+                                <th>Responsável</th>
+                                <th>Ação/Retorno</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="nf-view" class="section" style="display:none;">
+                <div class="header-flex">
+                    <h1>Controle de Faturamento</h1>
+                    <div class="nf-header-controls">
+                        <input type="text" id="nf-filename" placeholder="Nome do Excel...">
+                        <button class="btn-success" onclick="exportarParaExcel()">📥 Exportar para Excel (.xlsx)</button>
+                        <button class="btn-danger" onclick="limparNF()">🗑️ Limpar Sessão</button>
+                    </div>
+                </div>
+                <div class="form-container">
+                    <h3>Inserir Dados da Nota Fiscal</h3>
+                    <div class="input-row">
+                        <input type="text" id="nf-desc" placeholder="Descrição do Material">
+                        <input type="number" id="nf-un-qtd" placeholder="Quantidade">
+                        <input type="number" id="nf-un-val" placeholder="Valor Unitário (R$)">
+                        <button class="btn-main" onclick="addNFItem()">Incluir Item</button>
+                    </div>
+                </div>
+                <div class="card-table">
+                    <table id="table-nf">
+                        <thead>
+                            <tr>
+                                <th>Item na NF</th>
+                                <th>Qtd</th>
+                                <th>V. Unitário</th>
+                                <th>V. Total</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="modal-epi" class="modal">
+        <div class="modal-box">
+            <h2>Gestão de EPI</h2>
+            <input type="hidden" id="epi-id">
+            <div class="field"><label>Descrição</label><input type="text" id="inp-epi-desc"></div>
+            <div class="field"><label>Nº CA</label><input type="text" id="inp-epi-ca"></div>
+            <div class="field"><label>Validade</label><input type="date" id="inp-epi-val"></div>
+            <div class="modal-footer">
+                <button class="btn-text" onclick="closeModal('modal-epi')">Cancelar</button>
+                <button class="btn-main" onclick="saveEPI()">Gravar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-prod" class="modal">
+        <div class="modal-box">
+            <h2>Novo Material no Inventário</h2>
+            <div class="field"><label>Nome do Item</label><input type="text" id="inp-prod-desc"></div>
+            <div class="field">
+                <label>Tipo de Controle</label>
+                <select id="inp-prod-tipo">
+                    <option value="Permanente">Permanente (Ferramentas/Devolutivo)</option>
+                    <option value="Descartável">Descartável (Consumo)</option>
+                </select>
+            </div>
+            <div class="field"><label>Custo Unitário (R$)</label><input type="number" id="inp-prod-val" step="0.01"></div>
+            <div class="field"><label>Estoque Inicial</label><input type="number" id="inp-prod-qtd"></div>
+            <div class="modal-footer">
+                <button class="btn-text" onclick="closeModal('modal-prod')">Voltar</button>
+                <button class="btn-main" onclick="saveProduto()">Salvar Produto</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
